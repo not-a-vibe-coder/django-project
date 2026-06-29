@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URL Shortener</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { overflow-x: hidden; }
+    :root {
+      --bg: #0b0b12;
+      --card: #14141f;
+      --border: #26263a;
+      --text: #e8e8f0;
+      --muted: #9494a8;
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --danger: #f43f5e;
+      --ok: #34d399;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(1100px 500px at 50% -200px, rgba(99,102,241,.25), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: clamp(1.5rem, 6vw, 5rem) 1.25rem;
+    }
+    .wrap { width: 100%; max-width: 620px; }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    .logo {
+      display: inline-flex; align-items: center; gap: .6rem;
+      font-size: clamp(1.7rem, 5vw, 2.3rem); font-weight: 800; letter-spacing: -.02em;
+    }
+    .logo .badge {
+      display: grid; place-items: center; width: 2.6rem; height: 2.6rem;
+      border-radius: 14px; font-size: 1.4rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 24px rgba(99,102,241,.4);
+    }
+    header p { color: var(--muted); margin-top: .6rem; font-size: 1rem; }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 1.4rem;
+      box-shadow: 0 20px 50px rgba(0,0,0,.45);
+    }
+    form { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .field { flex: 1 1 260px; min-width: 0; position: relative; }
+    input[type=url] {
+      width: 100%; padding: .85rem 1rem; font-size: 1rem;
+      background: #0e0e18; color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input[type=url]::placeholder { color: #5b5b70; }
+    input[type=url]:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99,102,241,.25);
+    }
+    button.primary {
+      flex: 0 0 auto; padding: .85rem 1.4rem; font-size: 1rem; font-weight: 700;
+      color: #fff; cursor: pointer; border: 0; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      transition: transform .1s, opacity .15s; white-space: nowrap;
+    }
+    button.primary:hover { transform: translateY(-1px); }
+    button.primary:active { transform: translateY(0); }
+    button.primary:disabled { opacity: .55; cursor: default; transform: none; }
+
+    /* result */
+    .result { margin-top: 1.1rem; }
+    .card {
+      background: #0e0e18; border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.1rem; animation: rise .25s ease;
+    }
+    .card.error { border-color: var(--danger); color: #fda4b4; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    .short-row {
+      display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+      padding-bottom: .85rem; border-bottom: 1px solid var(--border); margin-bottom: .85rem;
+    }
+    a.short {
+      flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: 1.05rem;
+      color: #c7c8ff; text-decoration: none; overflow-wrap: anywhere;
+    }
+    a.short:hover { text-decoration: underline; }
+    button.copy {
+      flex: 0 0 auto; padding: .45rem .8rem; font-size: .85rem; font-weight: 600;
+      cursor: pointer; color: var(--text);
+      background: #1c1c2c; border: 1px solid var(--border); border-radius: 9px;
+      transition: background .15s;
+    }
+    button.copy:hover { background: #26263a; }
+    button.copy.done { color: var(--ok); border-color: var(--ok); }
+
+    .label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .target {
+      margin: .25rem 0 .9rem; color: var(--text); font-size: .92rem;
+      overflow-wrap: anywhere; word-break: break-word; line-height: 1.45;
+      max-height: 4.5rem; overflow-y: auto;
+    }
+    .meta { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; color: var(--muted); font-size: .9rem; }
+    .pill {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: rgba(52,211,153,.12); color: var(--ok);
+      padding: .25rem .65rem; border-radius: 999px; font-weight: 600; font-size: .85rem;
+    }
+    .meta a { color: #a5a6ff; }
+    footer { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 1.5rem; }
+    footer code { background: #14141f; padding: .15rem .4rem; border-radius: 6px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo"><span class="badge">🔗</span> URL Shortener</div>
+      <p>Paste a long URL, get a clean short link. Track clicks via stats.</p>
+    </header>
+
+    <div class="panel">
+      <form id="form">
+        <div class="field">
+          <input id="url" type="url" placeholder="https://example.com/very/long/link" required />
+        </div>
+        <button class="primary" id="submit" type="submit">Shorten</button>
+      </form>
+      <div class="result" id="result"></div>
+    </div>
+
+    <footer>
+      API: <code>POST /short-links</code> · <code>GET /stats/&lt;slug&gt;</code>
+    </footer>
+  </div>
+
+  <script>
+    const form = document.getElementById("form");
+    const input = document.getElementById("url");
+    const button = document.getElementById("submit");
+    const result = document.getElementById("result");
+
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      button.disabled = true;
+      button.textContent = "Shortening…";
+      result.innerHTML = "";
+      try {
+        const resp = await fetch("/short-links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: input.value.trim() }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          result.innerHTML = `<div class="card error">⚠️ ${esc(data.error || "Something went wrong.")}</div>`;
+          return;
+        }
+        result.innerHTML = `
+          <div class="card">
+            <div class="short-row">
+              <a class="short" href="${esc(data.short_url)}" target="_blank" rel="noopener">${esc(data.short_url)}</a>
+              <button class="copy" type="button" data-link="${esc(data.short_url)}">Copy</button>
+            </div>
+            <div class="label">Destination</div>
+            <div class="target">${esc(data.target_url)}</div>
+            <div class="meta">
+              <span class="pill">● <span id="clicks">${data.clicks}</span> clicks</span>
+              <a href="/stats/${esc(data.slug)}" target="_blank" rel="noopener">view stats JSON →</a>
+            </div>
+          </div>`;
+        const copyBtn = result.querySelector(".copy");
+        copyBtn.addEventListener("click", () => {
+          navigator.clipboard.writeText(copyBtn.dataset.link);
+          copyBtn.textContent = "Copied!";
+          copyBtn.classList.add("done");
+          setTimeout(() => { copyBtn.textContent = "Copy"; copyBtn.classList.remove("done"); }, 1600);
+        });
+      } catch (err) {
+        result.innerHTML = `<div class="card error">⚠️ Network error: ${esc(err.message)}</div>`;
+      } finally {
+        button.disabled = false;
+        button.textContent = "Shorten";
+      }
+    });
+  </script>
+</body>
+</html>
